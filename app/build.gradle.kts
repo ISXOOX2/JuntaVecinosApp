@@ -24,9 +24,9 @@ android {
     signingConfigs {
         create("release") {
             storeFile = file("../juntavecinos.jks")
-            storePassword = "CAMBIAR_CLAVE"
+            storePassword = "andeisonisa"
             keyAlias = "juntavecinos"
-            keyPassword = "CAMBIAR_CLAVE"
+            keyPassword = "andeisonisa"
         }
     }
 
