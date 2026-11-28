@@ -54,6 +54,9 @@ fun TransparenciaScreen(
     val dolar by viewModel.dolar.collectAsStateWithLifecycle()
     val errorIndicadores by viewModel.errorIndicadores.collectAsStateWithLifecycle()
 
+    // Trae los movimientos de ms-finanzas al abrir la pantalla (igual que Historial)
+    LaunchedEffect(Unit) { viewModel.listar() }
+
     val porcentajeAnimado by animateFloatAsState(
         targetValue = porcentaje,
         animationSpec = tween(800),

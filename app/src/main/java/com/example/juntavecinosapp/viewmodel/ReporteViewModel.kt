@@ -7,6 +7,7 @@ import com.example.juntavecinosapp.data.repository.MovimientoRepository
 import com.example.juntavecinosapp.model.Movimiento
 import com.example.juntavecinosapp.model.TipoMovimiento
 import com.example.juntavecinosapp.ui.utils.formatearPesos
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -14,6 +15,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -45,6 +47,19 @@ class ReporteViewModel(
 ) : ViewModel() {
 
     private val periodoElegido = MutableStateFlow(PeriodoReporte.ESTE_MES)
+
+    /** Sincroniza: trae los movimientos de ms-finanzas y los guarda en Room. */
+    fun listar() {
+        viewModelScope.launch {
+            try {
+                repository.listar()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                println("Error al obtener movimientos: ${e.localizedMessage}")
+            }
+        }
+    }
 
     fun elegirPeriodo(periodo: PeriodoReporte) {
         periodoElegido.value = periodo

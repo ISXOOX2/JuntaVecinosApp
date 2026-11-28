@@ -20,6 +20,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -44,6 +45,9 @@ fun ReporteScreen(
     viewModel: ReporteViewModel,
     onVolver: () -> Unit
 ) {
+    // Trae los movimientos de ms-finanzas al abrir la pantalla (igual que Historial)
+    LaunchedEffect(Unit) { viewModel.listar() }
+
     val context = LocalContext.current
     val reporte by viewModel.reporte.collectAsStateWithLifecycle()
     val periodos = PeriodoReporte.entries
