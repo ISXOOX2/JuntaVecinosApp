@@ -3,12 +3,11 @@
 Son tres microservicios Spring Boot 4 (Java 21). Cada uno es un proyecto Maven independiente y tiene su propia base MySQL. Siguen el estilo del ejemplo del profesor: model, dto, repository, service, controller y exception.
 
 ```
-JuntaVecinosBackend/
+backend/
 ├── ms-admin/          puerto 9091  bd_admin     usuarios, roles, login
 ├── ms-reservas/       puerto 9092  bd_reservas  dependencias, reservas, historial
 ├── ms-finanzas/       puerto 9093  bd_finanzas  movimientos y resumen
-├── configuracion-maven/settings.xml   mirror de Maven (por si falla la descarga)
-└── postman_collection.json
+└── configuracion-maven/settings.xml   mirror de Maven (por si falla la descarga)
 ```
 
 ## Requisitos
@@ -125,10 +124,6 @@ Todos los errores responden con el mismo formato:
 ```
 
 El contrato completo está en `contrato-api-v2.md`.
-
-## Probar con Postman
-
-En Postman, ve a **Import** y elige `postman_collection.json`. Las variables `admin`, `reservas` y `finanzas` ya apuntan a localhost:9091, 9092 y 9093. La colección incluye casos de error (400 y 404) para mostrarlos en el video.
 
 ## Si Maven no logra descargar las dependencias
 
