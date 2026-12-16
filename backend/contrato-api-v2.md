@@ -17,7 +17,7 @@ URL base desde el emulador de Android: `http://10.0.2.2:<puerto>`. Desde el PC o
 - Movimientos: `fecha` es un `Long` en milisegundos (epoch), igual que `Movimiento.fecha` en la app.
 - Estados de una reserva: `PENDIENTE`, `APROBADO`, `RECHAZADO`.
 - Tipos de movimiento: `PAGO`, `INGRESO`, `GASTO`.
-- Roles: `VECINO`, `DIRECTIVA`, `TESORERIA`.
+- Roles: `VECINO`, `DIRECTIVA`, `TESORERIA`, `ADMIN`.
 - Respuestas: 200 OK, 201 Created (POST que crea algo), 204 No Content (DELETE).
 - Todos los errores usan el mismo formato:
 
@@ -54,9 +54,11 @@ Usuario que devuelve la API (nunca incluye la clave ni su hash):
 |---|---|---|---|
 | POST | /auth/register | `{"nombre","email","password"}` | 201 Usuario (rol siempre VECINO) · 400 |
 | POST | /auth/login | `{"email","password"}` | 200 Usuario · 400 si falla · 400 si faltan campos |
+| POST | /auth/recuperar | `{"email"}` | 204 siempre (exista o no el correo) · 400 si falta el email |
+| POST | /auth/restablecer | `{"email","codigo","password"}` | 204 · 400 si el código no es válido o venció |
 | GET | /usuarios | — | 200 `[Usuario]` |
 | GET | /usuarios/{id} | — | 200 Usuario · 404 |
-| PUT | /usuarios/{id} | `{"nombre","email","rol","activo"}` (todos opcionales) | 200 Usuario · 400 rol inválido · 404 |
+| PUT | /usuarios/{id} | `{"nombre","email","rol","activo"}` (todos opcionales) | 200 Usuario · 400 rol inválido o si no queda ningún admin activo · 404 |
 | DELETE | /usuarios/{id} | — | 204 · 404 |
 
 La clave se guarda como hash SHA-1, igual que en el ejemplo del profesor. En producción se usaría BCrypt. El email se guarda en minúsculas y sin espacios.
@@ -68,6 +70,7 @@ Usuarios de prueba (los crea DataLoader solo si no existen):
 | vecino@junta.cl | vecino123 | VECINO |
 | directiva@junta.cl | directiva123 | DIRECTIVA |
 | tesoreria@junta.cl | tesoreria123 | TESORERIA |
+| admin@junta.cl | admin123 | ADMIN |
 
 Ejemplo de registro:
 
@@ -114,6 +117,8 @@ Reserva (en la app se llama `Arriendo`):
 | GET | /reservas?usuarioId={id} | — (`usuarioId` es opcional) | 200 `[Reserva]` ordenadas por fecha descendente |
 | GET | /reservas/{id} | — | 200 Reserva · 404 |
 | POST | /reservas | `{"usuarioId","dependencia","fecha","horaInicio","horaFin","motivo"}` | 201 Reserva · 400 |
+
+Reglas de POST y PUT /reservas (400 si no se cumplen, igual que en la app): la fecha no puede ser pasada ni estar a más de 6 meses, la hora de inicio no puede ser antes de las 08:00 ni la de término después de las 22:00, y si la fecha es hoy la hora de inicio no puede haber pasado.
 | PUT | /reservas/{id} | igual que POST | 200 Reserva (con el monto recalculado) · 400 · 404 |
 | PATCH | /reservas/{id}/estado | `{"estado":"APROBADO"}` | 200 Reserva · 400 · 404 |
 | DELETE | /reservas/{id} | — | 204 (también borra su historial) · 404 |

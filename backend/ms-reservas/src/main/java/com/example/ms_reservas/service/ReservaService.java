@@ -1,10 +1,15 @@
 package com.example.ms_reservas.service;
 
+import java.time.Clock;
 import java.time.Duration;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Set;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,15 +29,30 @@ public class ReservaService {
     public static final String RECHAZADO = "RECHAZADO";
     private static final Set<String> ESTADOS = Set.of(PENDIENTE, APROBADO, RECHAZADO);
 
+    public static final LocalTime HORA_APERTURA = LocalTime.of(8, 0);
+    public static final LocalTime HORA_CIERRE = LocalTime.of(22, 0);
+    public static final long MESES_MAXIMOS = 6L;
+
     private final ReservaRepository reservaRepository;
     private final HistorialReservaRepository historialRepository;
     private final DependenciaService dependenciaService;
+    // "Hoy" y "ahora" se calculan con la hora de Chile, no con la del servidor
+    private final Clock reloj;
 
+    @Autowired
     public ReservaService(ReservaRepository reservaRepository, HistorialReservaRepository historialRepository,
             DependenciaService dependenciaService) {
+        this(reservaRepository, historialRepository, dependenciaService,
+                Clock.system(ZoneId.of("America/Santiago")));
+    }
+
+    // Permite fijar la fecha en las pruebas
+    ReservaService(ReservaRepository reservaRepository, HistorialReservaRepository historialRepository,
+            DependenciaService dependenciaService, Clock reloj) {
         this.reservaRepository = reservaRepository;
         this.historialRepository = historialRepository;
         this.dependenciaService = dependenciaService;
+        this.reloj = reloj;
     }
 
     public List<Reserva> listar(Long usuarioId) {
@@ -132,10 +152,32 @@ public class ReservaService {
         if (!r.getHoraFin().isAfter(r.getHoraInicio())) {
             throw new BadRequestException("La hora de término debe ser posterior a la de inicio");
         }
+        validarFechaYHorario(r.getFecha(), r.getHoraInicio(), r.getHoraFin());
         if (r.getMotivo() == null || r.getMotivo().isBlank()) {
             throw new BadRequestException("El motivo es obligatorio");
         }
         return dependenciaService.buscarActivaPorNombre(r.getDependencia());
+    }
+
+    // Mismas reglas que ArriendoViewModel de la app: sin fechas pasadas, hasta 6 meses
+    // adelante y dentro del horario de la sede (08:00 a 22:00)
+    private void validarFechaYHorario(LocalDate fecha, LocalTime inicio, LocalTime fin) {
+        LocalDate hoy = LocalDate.now(reloj);
+        if (fecha.isBefore(hoy)) {
+            throw new BadRequestException("La fecha no puede ser pasada");
+        }
+        if (fecha.isAfter(hoy.plusMonths(MESES_MAXIMOS))) {
+            throw new BadRequestException("Solo se puede reservar hasta " + MESES_MAXIMOS + " meses adelante");
+        }
+        if (inicio.isBefore(HORA_APERTURA)) {
+            throw new BadRequestException("La sede abre a las 08:00");
+        }
+        if (fin.isAfter(HORA_CIERRE)) {
+            throw new BadRequestException("La sede cierra a las 22:00");
+        }
+        if (fecha.equals(hoy) && inicio.isBefore(LocalTime.now(reloj))) {
+            throw new BadRequestException("La hora de inicio ya pasó");
+        }
     }
 
     private void validarSinChoque(Reserva r, Long idExcluir) {

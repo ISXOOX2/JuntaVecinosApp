@@ -39,7 +39,7 @@ mvnw.cmd spring-boot:run      (Windows)
 
 Al arrancar por primera vez, cada **DataLoader** carga los datos de prueba (si ya existen, no los duplica):
 
-- ms-admin: los roles VECINO, DIRECTIVA y TESORERIA, y los usuarios `vecino@junta.cl / vecino123`, `directiva@junta.cl / directiva123` y `tesoreria@junta.cl / tesoreria123`.
+- ms-admin: los roles VECINO, DIRECTIVA, TESORERIA y ADMIN, y los usuarios `vecino@junta.cl / vecino123`, `directiva@junta.cl / directiva123`, `tesoreria@junta.cl / tesoreria123` y `admin@junta.cl / admin123`.
 - ms-reservas: Salón multiuso (12000/h), Sala de reuniones (6000/h) y Cancha techada (9000/h).
 
 ## Ver las bases en phpMyAdmin
@@ -54,10 +54,14 @@ Con XAMPP encendido, entra a http://localhost/phpmyadmin. A la izquierda aparece
 |---|---|---|
 | POST | /auth/register | Registra un vecino (el rol siempre es VECINO). 400 si el correo ya existe |
 | POST | /auth/login | Devuelve el usuario sin hash. 400 si el correo o la clave no coinciden |
+| POST | /auth/recuperar | Genera un código de 6 dígitos que vence en 10 minutos. Siempre 204, exista o no el correo |
+| POST | /auth/restablecer | Cambia la clave con el código. 400 si el código no es válido, venció o tuvo 5 intentos fallidos |
 | GET | /usuarios | Lista los usuarios |
 | GET | /usuarios/{id} | Busca un usuario |
-| PUT | /usuarios/{id} | Edita nombre, email, rol y activo |
+| PUT | /usuarios/{id} | Edita nombre, email, rol y activo. 400 si no quedaría ningún administrador activo |
 | DELETE | /usuarios/{id} | Elimina un usuario |
+
+> El correo de recuperación es **simulado**: el código aparece en la consola de ms-admin, con el título "CORREO SIMULADO".
 
 ```json
 POST /auth/login
@@ -74,7 +78,7 @@ POST /auth/login
 | GET | /dependencias | Lista las dependencias y sus tarifas |
 | GET | /reservas?usuarioId=1 | Lista las reservas (el filtro `usuarioId` es opcional) |
 | GET | /reservas/{id} | Busca una reserva |
-| POST | /reservas | Crea una reserva PENDIENTE con el monto calculado. 400 si `horaFin <= horaInicio`; también 400 si choca con otra |
+| POST | /reservas | Crea una reserva PENDIENTE con el monto calculado. 400 si `horaFin <= horaInicio`, si la fecha es pasada o está a más de 6 meses, si está fuera del horario de la sede (08:00 a 22:00) o si choca con otra |
 | PUT | /reservas/{id} | Modifica la reserva y recalcula el monto |
 | PATCH | /reservas/{id}/estado | Cambia el estado (APROBADO / RECHAZADO / PENDIENTE) y lo guarda en el historial |
 | DELETE | /reservas/{id} | Elimina la reserva y su historial |

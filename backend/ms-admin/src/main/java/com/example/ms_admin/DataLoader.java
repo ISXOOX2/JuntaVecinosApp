@@ -27,10 +27,12 @@ public class DataLoader implements CommandLineRunner {
         crearRol("VECINO", "Vecino");
         crearRol("DIRECTIVA", "Directiva");
         crearRol("TESORERIA", "Tesorería");
+        crearRol("ADMIN", "Administrador");
 
         crearUsuario("Vecino Prueba", "vecino@junta.cl", "vecino123", "VECINO");
         crearUsuario("Directiva Prueba", "directiva@junta.cl", "directiva123", "DIRECTIVA");
         crearUsuario("Tesorería Prueba", "tesoreria@junta.cl", "tesoreria123", "TESORERIA");
+        crearUsuario("Admin Prueba", "admin@junta.cl", "admin123", "ADMIN");
     }
 
     private void crearRol(String codigo, String nombre) {

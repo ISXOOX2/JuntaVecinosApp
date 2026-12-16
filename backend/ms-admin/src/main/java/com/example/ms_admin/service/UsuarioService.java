@@ -16,6 +16,7 @@ import com.example.ms_admin.repository.UsuarioRepository;
 public class UsuarioService {
 
     public static final String ROL_POR_DEFECTO = "VECINO";
+    public static final String ROL_ADMIN = "ADMIN";
 
     private final UsuarioRepository usuarioRepository;
     private final RolRepository rolRepository;
@@ -75,6 +76,10 @@ public class UsuarioService {
     // Actualiza nombre, email, rol y activo (la clave no se cambia aqui)
     public Usuario actualizar(Long id, Usuario datos) {
         Usuario actual = buscarPorId(id);
+        boolean dejaDeSerAdmin = !vacio(datos.getRol()) && !ROL_ADMIN.equals(datos.getRol());
+        if (dejaDeSerAdmin || Boolean.FALSE.equals(datos.getActivo())) {
+            validarQuedaOtroAdmin(actual);
+        }
         if (!vacio(datos.getNombre())) {
             actual.setNombre(datos.getNombre().trim());
         }
@@ -99,7 +104,16 @@ public class UsuarioService {
 
     public void eliminar(Long id) {
         Usuario usuario = buscarPorId(id);
+        validarQuedaOtroAdmin(usuario);
         usuarioRepository.delete(usuario);
+    }
+
+    // Regla: siempre debe quedar al menos un administrador activo
+    private void validarQuedaOtroAdmin(Usuario usuario) {
+        boolean esAdminActivo = ROL_ADMIN.equals(usuario.getRol()) && !Boolean.FALSE.equals(usuario.getActivo());
+        if (esAdminActivo && usuarioRepository.countByRolAndActivoTrue(ROL_ADMIN) <= 1) {
+            throw new BadRequestException("Debe quedar al menos un administrador activo");
+        }
     }
 
     private boolean vacio(String texto) {

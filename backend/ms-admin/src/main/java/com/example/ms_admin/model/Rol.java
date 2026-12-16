@@ -9,7 +9,7 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-// Catalogo de roles: VECINO, DIRECTIVA, TESORERIA
+// Catalogo de roles: VECINO, DIRECTIVA, TESORERIA, ADMIN
 @Entity
 @Data
 @NoArgsConstructor
