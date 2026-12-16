@@ -202,4 +202,55 @@ class AuthViewModelTest : StringSpec({
             vm.registro.value shouldBe RegistroFormState()
         }
     }
+
+    // ---------- PERFIL ----------
+
+    "editar perfil guarda los datos limpios y actualiza la sesión" {
+        val usuario = Usuario(id = 1, nombre = "Vecino", correo = "vecino@junta.cl", clave = "vecino123")
+        val editado = usuario.copy(nombre = "Ana Pérez", correo = "ana@junta.cl")
+        coEvery { repo.iniciarSesion(any(), any()) } returns usuario
+        coEvery { repo.actualizarPerfil(usuario, "Ana Pérez", "ana@junta.cl") } returns editado
+
+        runTest {
+            vm.onLoginCorreoChange("vecino@junta.cl")
+            vm.onLoginClaveChange("vecino123")
+            vm.iniciarSesion()
+            vm.iniciarPerfil()
+            vm.perfil.value shouldBe PerfilFormState(nombre = "Vecino", correo = "vecino@junta.cl")
+
+            vm.onPerfilNombreChange(" Ana Pérez ")
+            vm.onPerfilCorreoChange("Ana@Junta.cl")
+            vm.guardarPerfil()
+
+            vm.usuarioActual.value shouldBe editado
+            vm.perfil.value shouldBe PerfilFormState(nombre = "Ana Pérez", correo = "ana@junta.cl")
+        }
+    }
+
+    "editar perfil con datos inválidos o correo repetido no cambia la sesión" {
+        val usuario = Usuario(id = 1, nombre = "Vecino", correo = "vecino@junta.cl", clave = "vecino123")
+        coEvery { repo.iniciarSesion(any(), any()) } returns usuario
+        coEvery { repo.actualizarPerfil(any(), any(), any()) } throws Exception("Este correo ya está registrado")
+
+        runTest {
+            vm.onLoginCorreoChange("vecino@junta.cl")
+            vm.onLoginClaveChange("vecino123")
+            vm.iniciarSesion()
+            vm.eventos.first() shouldBe EventoFormulario.Guardado
+
+            vm.onPerfilNombreChange("Al")
+            vm.onPerfilCorreoChange("malo")
+            vm.guardarPerfil()
+            vm.perfil.value.tieneErrores shouldBe true
+            vm.eventos.first() shouldBe EventoFormulario.Invalido
+            coVerify(exactly = 0) { repo.actualizarPerfil(any(), any(), any()) }
+
+            vm.onPerfilNombreChange("Ana Pérez")
+            vm.onPerfilCorreoChange("directiva@junta.cl")
+            vm.guardarPerfil()
+            vm.eventos.first() shouldBe EventoFormulario.Error("Este correo ya está registrado")
+            vm.perfil.value.cargando shouldBe false
+            vm.usuarioActual.value shouldBe usuario
+        }
+    }
 })

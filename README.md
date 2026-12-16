@@ -17,7 +17,10 @@ Proyecto de la asignatura **DSY1105 – Desarrollo de Aplicaciones Móviles**
 
 ### Acceso y roles
 - Inicio de sesión y creación de cuenta, con validación en cada campo.
-- Tres roles: **Vecino**, **Directiva** y **Tesorería**.
+- Cuatro roles: **Vecino**, **Directiva**, **Tesorería** y **Administrador**.
+- **Recuperar clave** en dos pasos: código de 6 números al correo (vence en 10 minutos) y clave nueva.
+- **Mi perfil:** cambiar el nombre y el correo de la cuenta.
+- **Gestión de usuarios** (administrador): cambiar el rol y activar o desactivar cuentas.
 - Quien crea una cuenta queda siempre como **Vecino**.
 - El menú principal cambia según el rol.
 
@@ -49,7 +52,8 @@ Las reglas están en los **ViewModels**, separadas de la interfaz. Los campos mu
 ## Recursos nativos del dispositivo
 1. **Cámara y galería**, con permisos solicitados en tiempo de ejecución, para los comprobantes.
 2. **Vibración**, como respuesta a formularios guardados o con errores.
-3. **Compartir** (Intent del sistema), para enviar el resumen del reporte.
+3. **Notificaciones**, al enviar una solicitud de arriendo.
+4. **Compartir** (Intent del sistema), para enviar el resumen del reporte.
 
 ## Tecnologías
 
@@ -106,9 +110,11 @@ Desde el emulador, la app llega al computador con la dirección `10.0.2.2`. Si e
 |---|---|---|
 | POST | `/auth/register` | Crear cuenta (siempre como Vecino) |
 | POST | `/auth/login` | Iniciar sesión |
-| GET | `/usuarios` | Listar usuarios |
+| POST | `/auth/recuperar` | Pedir el código para cambiar la clave |
+| POST | `/auth/restablecer` | Cambiar la clave con el código |
+| GET | `/usuarios` | Listar usuarios (administrador) |
 | GET | `/usuarios/{id}` | Ver un usuario |
-| PUT | `/usuarios/{id}` | Actualizar un usuario |
+| PUT | `/usuarios/{id}` | Editar perfil; cambiar rol o activar/desactivar (administrador) |
 | DELETE | `/usuarios/{id}` | Eliminar un usuario |
 
 **ms-reservas** (`http://localhost:9092`)
@@ -169,25 +175,39 @@ Al iniciar, ms-admin crea los usuarios de prueba y ms-reservas las 3 dependencia
 | Vecino | vecino@junta.cl | vecino123 |
 | Directiva | directiva@junta.cl | directiva123 |
 | Tesorería | tesoreria@junta.cl | tesoreria123 |
+| Administrador | admin@junta.cl | admin123 |
 
 También puedes crear más vecinos con **Crear cuenta**.
 
 ## Qué puede hacer cada rol
 
-| Función | Vecino | Directiva | Tesorería |
-|---|---|---|---|
-| Solicitar arriendo | Sí | Sí | No |
-| Ver disponibilidad | Sí | Sí | Sí |
-| Aprobar o rechazar arriendos | No | Sí | No |
-| Ver transparencia | Sí | Sí | Sí |
-| Registrar pagos y gastos | No | No | Sí |
-| Historial y reporte | No | Sí | Sí |
+| Función | Vecino | Directiva | Tesorería | Administrador |
+|---|---|---|---|---|
+| Solicitar arriendo | Sí | Sí | No | No |
+| Ver disponibilidad | Sí | Sí | Sí | Sí |
+| Aprobar, rechazar o eliminar arriendos | No | Sí | No | No |
+| Ver transparencia | Sí | Sí | Sí | Sí |
+| Registrar pagos y gastos | No | No | Sí | No |
+| Historial | No | Sí | Sí | No |
+| Reporte | No | Sí | Sí | Sí |
+| Gestionar usuarios | No | No | No | Sí |
+
+Los permisos de cada rol están en `model/Rol.kt`: cada rol hereda de la clase `Rol` y define los suyos.
 
 ## Flujo de ejemplo para probar
 1. Entra como **vecino** y solicita un arriendo.
 2. Entra como **directiva** y apruébalo en *Disponibilidad → Detalle*.
 3. Entra como **tesorería** y registra un pago con foto de comprobante.
 4. Revisa *Transparencia* y *Reporte*.
+
+## Cómo probar la recuperación de clave
+1. En el inicio de sesión toca **¿Olvidaste tu clave?** y escribe el correo de una cuenta.
+2. El correo es **simulado**: busca el código en la consola de **ms-admin**, bajo el título "CORREO SIMULADO".
+3. Escribe el código y la clave nueva.
+
+## Identidad visual
+- Logo propio: tres vecinos bajo un mismo techo (ícono de la app y pantalla de inicio).
+- Colores propios en `ui/theme/Color.kt`: petróleo (principal), verde (aprobado) y terracota (pendiente), con versión para modo oscuro.
 
 ## APK firmado
 
@@ -206,6 +226,7 @@ Para generarlo de nuevo: **Build → Generate Signed App Bundle or APK → APK**
 - Planificación en Trello: [Tablero Junta Vecinos App](https://trello.com/invite/b/6acadb02afb1f21bc08ceb2f/ATTI12efb442b61da3ec6a8ff5d8e5e83de56DF8F2F9/junta-vecinos-app)
 
 ## Limitaciones conocidas
+- El correo de recuperación es simulado: el código se muestra en la consola de ms-admin.
 - La sesión no se mantiene al cerrar la app.
 - El backend corre en el computador (localhost); para usarlo desde un celular físico habría que cambiar la dirección `10.0.2.2` por la IP del computador.
 - No hay pagos reales ni integración bancaria, tal como indica el caso.

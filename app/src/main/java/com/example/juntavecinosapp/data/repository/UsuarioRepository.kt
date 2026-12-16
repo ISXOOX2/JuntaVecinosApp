@@ -1,5 +1,9 @@
 package com.example.juntavecinosapp.data.repository
 
+import com.example.juntavecinosapp.data.model.UsuarioDto
+import com.example.juntavecinosapp.data.model.RestablecerRequest
+import com.example.juntavecinosapp.data.model.RecuperarRequest
+import com.example.juntavecinosapp.data.model.ActualizarUsuarioRequest
 import com.example.juntavecinosapp.data.local.UsuarioDao
 import com.example.juntavecinosapp.data.model.LoginRequest
 import com.example.juntavecinosapp.data.model.RegistroRequest
@@ -46,4 +50,58 @@ class UsuarioRepository(private val usuarioDao: UsuarioDao) {
         usuarioDao.buscarPorCorreo(correo)
 
     suspend fun buscarPorId(id: Int): Usuario? = usuarioDao.buscarPorId(id)
+
+    // ---------- Recuperar clave (siempre necesita el servidor) ----------
+
+    /** Paso 1: ms-admin genera el código y lo envía al correo. */
+    suspend fun solicitarCodigo(correo: String) = conServidor {
+        RetrofitInstance.adminApi.solicitarCodigo(RecuperarRequest(correo))
+    }
+
+    /** Paso 2: cambia la clave con el código y actualiza también la copia de Room. */
+    suspend fun restablecerClave(correo: String, codigo: String, clave: String) {
+        conServidor {
+            RetrofitInstance.adminApi.restablecerClave(RestablecerRequest(correo, codigo, clave))
+        }
+        usuarioDao.actualizarClave(correo, clave)
+    }
+
+    // ---------- Editar perfil ----------
+
+    /** Guarda el nombre y el correo en ms-admin y actualiza la copia de Room. */
+    suspend fun actualizarPerfil(usuario: Usuario, nombre: String, correo: String): Usuario {
+        val remoto = conServidor {
+            RetrofitInstance.adminApi.actualizarUsuario(
+                usuario.id, ActualizarUsuarioRequest(nombre = nombre, email = correo)
+            )
+        }
+        val actualizado = remoto.aUsuario(usuario.clave)
+        usuarioDao.insertar(actualizado)
+        return actualizado
+    }
+
+    // ---------- Gestión de usuarios (solo administrador) ----------
+
+    suspend fun listarUsuarios(): List<UsuarioDto> = conServidor {
+        RetrofitInstance.adminApi.listarUsuarios()
+    }
+
+    suspend fun cambiarRol(id: Int, rol: String): UsuarioDto = conServidor {
+        RetrofitInstance.adminApi.actualizarUsuario(id, ActualizarUsuarioRequest(rol = rol))
+    }
+
+    suspend fun cambiarActivo(id: Int, activo: Boolean): UsuarioDto = conServidor {
+        RetrofitInstance.adminApi.actualizarUsuario(id, ActualizarUsuarioRequest(activo = activo))
+    }
+
+    /** Ejecuta la llamada y transforma los errores en un mensaje para la pantalla. */
+    private suspend fun <T> conServidor(llamada: suspend () -> T): T {
+        return try {
+            llamada()
+        } catch (e: HttpException) {
+            throw Exception(mensajeDeError(e))
+        } catch (e: IOException) {
+            throw Exception("No hay conexión con el servidor. Intenta de nuevo.")
+        }
+    }
 }

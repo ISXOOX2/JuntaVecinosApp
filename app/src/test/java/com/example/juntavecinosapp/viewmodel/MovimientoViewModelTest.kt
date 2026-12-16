@@ -281,4 +281,16 @@ class MovimientoViewModelTest : StringSpec({
         coEvery { repo.listar() } throws Exception("Error del servidor (500)")
         runTest { vm.listar() }
     }
+
+    "reintentar vuelve a cargar los indicadores después de un error" {
+        coEvery { indicadoresApi.obtenerIndicadores() } throws IOException("sin red")
+        crearViewModel()
+        vm.errorIndicadores.value shouldBe "No se pudieron cargar los indicadores"
+
+        coEvery { indicadoresApi.obtenerIndicadores() } returns
+            Indicadores(uf = IndicadorValor(41_558.04), dolar = IndicadorValor(1_023.86))
+        vm.cargarIndicadores()
+        vm.errorIndicadores.value shouldBe null
+        vm.uf.value shouldBe 41_558.04
+    }
 })

@@ -233,7 +233,9 @@ class MovimientoViewModel(
         cargarIndicadores()
     }
 
-    private fun cargarIndicadores() {
+    /** También la usa el botón "Reintentar" de Transparencia. */
+    fun cargarIndicadores() {
+        _errorIndicadores.value = null   // la tarjeta vuelve a mostrar "Cargando..."
         viewModelScope.launch {
             try {
                 val indicadores = indicadoresRepository.obtenerIndicadores()

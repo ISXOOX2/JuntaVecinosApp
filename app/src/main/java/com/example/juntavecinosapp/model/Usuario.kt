@@ -7,6 +7,7 @@ object RolUsuario {
     const val VECINO = "VECINO"
     const val DIRECTIVA = "DIRECTIVA"
     const val TESORERIA = "TESORERIA"
+    const val ADMIN = "ADMIN"
 }
 
 //Tabla "usuarios" - Todos los datos son ficticios, como exige el caso.

@@ -1,5 +1,6 @@
 package com.example.juntavecinosapp.ui.screens
 
+import com.example.juntavecinosapp.ui.components.BarraSuperior
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.MutableTransitionState
@@ -11,7 +12,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
@@ -37,7 +37,6 @@ private val VerdeEntrada = Color(0xFF2E7D32)
 private fun pesosConSigno(monto: Long): String =
     if (monto < 0) "-" + formatearPesos(-monto) else formatearPesos(monto)
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TransparenciaScreen(
     viewModel: MovimientoViewModel,
@@ -65,17 +64,7 @@ fun TransparenciaScreen(
 
     Scaffold(
         contentWindowInsets = WindowInsets(0),
-        topBar = {
-            TopAppBar(
-                title = { Text("Transparencia") },
-                navigationIcon = {
-                    IconButton(onClick = onVolver) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
-                    }
-                },
-                windowInsets = WindowInsets(0)
-            )
-        }
+        topBar = { BarraSuperior(titulo = "Transparencia", onVolver = onVolver) }
     ) { padding ->
         Box(
             modifier = Modifier.fillMaxSize().padding(padding),
@@ -122,11 +111,16 @@ fun TransparenciaScreen(
                         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text("Indicadores del día", style = MaterialTheme.typography.titleMedium)
                             when {
-                                errorIndicadores != null -> Text(
-                                    errorIndicadores.orEmpty(),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.error
-                                )
+                                errorIndicadores != null -> {
+                                    Text(
+                                        errorIndicadores.orEmpty(),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.error
+                                    )
+                                    OutlinedButton(onClick = viewModel::cargarIndicadores) {
+                                        Text("Reintentar")
+                                    }
+                                }
                                 uf == null || dolar == null -> Text(
                                     "Cargando indicadores...",
                                     style = MaterialTheme.typography.bodyMedium,

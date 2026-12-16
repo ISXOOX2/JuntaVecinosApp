@@ -1,56 +1,87 @@
 package com.example.juntavecinosapp.ui.theme
 
-import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.Color
 
-private val DarkColorScheme = darkColorScheme(
-    primary = Purple80,
-    secondary = PurpleGrey80,
-    tertiary = Pink80
-)
-
-private val LightColorScheme = lightColorScheme(
-    primary = Purple40,
-    secondary = PurpleGrey40,
-    tertiary = Pink40
-
-    /* Other default colors to override
-    background = Color(0xFFFFFBFE),
-    surface = Color(0xFFFFFBFE),
+private val ColoresClaros = lightColorScheme(
+    primary = Petroleo,
     onPrimary = Color.White,
+    primaryContainer = PetroleoClaro,
+    onPrimaryContainer = PetroleoOscuro,
+    inversePrimary = PetroleoNoche,
+    secondary = Verde,
     onSecondary = Color.White,
+    secondaryContainer = VerdeClaro,
+    onSecondaryContainer = VerdeOscuro,
+    tertiary = Terracota,
     onTertiary = Color.White,
-    onBackground = Color(0xFF1C1B1F),
-    onSurface = Color(0xFF1C1B1F),
-    */
+    tertiaryContainer = TerracotaClaro,
+    onTertiaryContainer = TerracotaOscuro,
+    background = Papel,
+    onBackground = Tinta,
+    surface = Papel,
+    onSurface = Tinta,
+    surfaceVariant = PapelTarjeta,
+    onSurfaceVariant = TintaSuave,
+    surfaceTint = Petroleo,
+    inverseSurface = NocheTarjeta,
+    inverseOnSurface = Luna,
+    outline = Borde,
+    outlineVariant = BordeSuave,
+    surfaceContainerLowest = Color.White,
+    surfaceContainerLow = PapelMedio,
+    surfaceContainer = PapelMedio,
+    surfaceContainerHigh = PapelMedio,
+    surfaceContainerHighest = PapelTarjeta
 )
 
+private val ColoresOscuros = darkColorScheme(
+    primary = PetroleoNoche,
+    onPrimary = PetroleoOscuro,
+    primaryContainer = Petroleo,
+    onPrimaryContainer = PetroleoClaro,
+    inversePrimary = Petroleo,
+    secondary = VerdeNoche,
+    onSecondary = VerdeOscuro,
+    secondaryContainer = Verde,
+    onSecondaryContainer = VerdeClaro,
+    tertiary = TerracotaNoche,
+    onTertiary = TerracotaOscuro,
+    tertiaryContainer = Terracota,
+    onTertiaryContainer = TerracotaClaro,
+    background = Noche,
+    onBackground = Luna,
+    surface = Noche,
+    onSurface = Luna,
+    surfaceVariant = NocheTarjeta,
+    onSurfaceVariant = LunaSuave,
+    surfaceTint = PetroleoNoche,
+    inverseSurface = Luna,
+    inverseOnSurface = Tinta,
+    outline = BordeNoche,
+    outlineVariant = BordeSuaveNoche,
+    surfaceContainerLowest = Noche,
+    surfaceContainerLow = NocheMedia,
+    surfaceContainer = NocheMedia,
+    surfaceContainerHigh = NocheMedia,
+    surfaceContainerHighest = NocheTarjeta
+)
+
+/**
+ * Tema de la app. No usa los colores dinámicos de Android 12+ para que
+ * la identidad de la junta sea la misma en todos los teléfonos.
+ */
 @Composable
 fun JuntaVecinosAppTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    // Dynamic color is available on Android 12+
-    dynamicColor: Boolean = true,
     content: @Composable () -> Unit
 ) {
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-
-        darkTheme -> DarkColorScheme
-        else -> LightColorScheme
-    }
-
     MaterialTheme(
-        colorScheme = colorScheme,
+        colorScheme = if (darkTheme) ColoresOscuros else ColoresClaros,
         typography = Typography,
         content = content
     )

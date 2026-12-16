@@ -1,6 +1,11 @@
 package com.example.juntavecinosapp.ui
 
 
+import com.example.juntavecinosapp.ui.screens.PerfilScreen
+import com.example.juntavecinosapp.viewmodel.UsuariosViewModelFactory
+import com.example.juntavecinosapp.viewmodel.RecuperarClaveViewModelFactory
+import com.example.juntavecinosapp.ui.screens.UsuariosScreen
+import com.example.juntavecinosapp.ui.screens.RecuperarClaveScreen
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
@@ -49,7 +54,10 @@ import com.example.juntavecinosapp.ui.screens.DetalleArriendoScreen
 object Rutas {
     // Isa: arriendos y acceso
     const val LOGIN = "login"
+    const val RECUPERAR_CLAVE = "recuperar_clave"
     const val HOME = "home"
+    const val USUARIOS = "usuarios"
+    const val PERFIL = "perfil"
     const val SOLICITAR_ARRIENDO = "solicitar_arriendo"
     const val DISPONIBILIDAD = "disponibilidad"
     const val DETALLE_ARRIENDO = "detalle_arriendo/{arriendoId}"
@@ -78,10 +86,11 @@ fun AppNavigation(
     val reporteViewModel: ReporteViewModel = viewModel(
         factory = ReporteViewModelFactory(repositorioMovimientos)
     )
+    val repositorioUsuarios = remember {
+        UsuarioRepository(AppDatabase.obtener(context).usuarioDao())
+    }
     val authViewModel: AuthViewModel = viewModel(
-        factory = AuthViewModelFactory(
-            UsuarioRepository(AppDatabase.obtener(context).usuarioDao())
-        )
+        factory = AuthViewModelFactory(repositorioUsuarios)
     )
 
     val arriendoViewModel: ArriendoViewModel = viewModel(
@@ -99,6 +108,7 @@ fun AppNavigation(
         composable(Rutas.LOGIN) {
             LoginScreen(
                 viewModel = authViewModel,
+                onRecuperarClave = { navController.navigate(Rutas.RECUPERAR_CLAVE) },
                 onAccesoExitoso = {
                     // al entrar se borra el login del historial para que "atrás" no vuelva a él
                     navController.navigate(Rutas.HOME) {
@@ -106,6 +116,28 @@ fun AppNavigation(
                     }
                 }
             )
+        }
+        composable(Rutas.RECUPERAR_CLAVE) {
+            // Este ViewModel vive solo mientras la pantalla está abierta: al volver a entrar parte limpio
+            RecuperarClaveScreen(
+                viewModel = viewModel(factory = RecuperarClaveViewModelFactory(repositorioUsuarios)),
+                onVolver = { navController.popBackStack() }
+            )
+        }
+        composable(Rutas.PERFIL) {
+            PerfilScreen(
+                viewModel = authViewModel,
+                onVolver = { navController.popBackStack() }
+            )
+        }
+        composable(Rutas.USUARIOS) {
+            usuarioActual?.let { administrador ->
+                UsuariosScreen(
+                    viewModel = viewModel(factory = UsuariosViewModelFactory(repositorioUsuarios)),
+                    administrador = administrador,
+                    onVolver = { navController.popBackStack() }
+                )
+            }
         }
         composable(Rutas.HOME) {
             HomeScreen(

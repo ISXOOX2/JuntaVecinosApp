@@ -25,4 +25,8 @@ interface UsuarioDao {
 
     @Query("SELECT * FROM usuarios WHERE id = :id LIMIT 1")
     suspend fun buscarPorId(id: Int): Usuario?
+
+    /** Deja la copia local con la clave nueva después de recuperarla. */
+    @Query("UPDATE usuarios SET clave = :clave WHERE correo = :correo")
+    suspend fun actualizarClave(correo: String, clave: String)
 }

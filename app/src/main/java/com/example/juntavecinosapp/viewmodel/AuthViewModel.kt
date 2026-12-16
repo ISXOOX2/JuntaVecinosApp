@@ -45,6 +45,18 @@ data class RegistroFormState(
         get() = listOf(errorNombre, errorCorreo, errorClave, errorConfirmar).any { it != null }
 }
 
+/** Estado del formulario "Mi perfil". */
+data class PerfilFormState(
+    val nombre: String = "",
+    val correo: String = "",
+    val errorNombre: String? = null,
+    val errorCorreo: String? = null,
+    val cargando: Boolean = false
+) {
+    val tieneErrores: Boolean
+        get() = errorNombre != null || errorCorreo != null
+}
+
 //Lógica de acceso: valida los campos, consulta el repositorio y guarda quién inició sesión.
 //Las pantallas solo muestran el estado y avisan lo que escribe el usuario.
 
@@ -58,6 +70,9 @@ class AuthViewModel(
     private val _registro = MutableStateFlow(RegistroFormState())
     val registro: StateFlow<RegistroFormState> = _registro.asStateFlow()
 
+    private val _perfil = MutableStateFlow(PerfilFormState())
+    val perfil: StateFlow<PerfilFormState> = _perfil.asStateFlow()
+
     /** Usuario que inició sesión (null si no hay sesión). */
     private val _usuarioActual = MutableStateFlow<Usuario?>(null)
     val usuarioActual: StateFlow<Usuario?> = _usuarioActual.asStateFlow()
@@ -69,7 +84,7 @@ class AuthViewModel(
     // ======================= LOGIN =======================
 
     fun onLoginCorreoChange(valor: String) = _login.update {
-        it.copy(correo = valor, errorCorreo = validarCorreo(valor), errorGeneral = null)
+        it.copy(correo = valor, errorCorreo = ValidadorUsuario.correo(valor), errorGeneral = null)
     }
 
     fun onLoginClaveChange(valor: String) = _login.update {
@@ -81,7 +96,7 @@ class AuthViewModel(
         if (actual.cargando) return   // evita doble clic
 
         val validado = actual.copy(
-            errorCorreo = validarCorreo(actual.correo),
+            errorCorreo = ValidadorUsuario.correo(actual.correo),
             errorClave = validarClaveLogin(actual.clave)
         )
         _login.value = validado
@@ -126,21 +141,21 @@ class AuthViewModel(
     }
 
     fun onRegistroCorreoChange(valor: String) = _registro.update {
-        it.copy(correo = valor, errorCorreo = validarCorreo(valor))
+        it.copy(correo = valor, errorCorreo = ValidadorUsuario.correo(valor))
     }
 
     fun onRegistroClaveChange(valor: String) = _registro.update {
         it.copy(
             clave = valor,
-            errorClave = validarClaveRegistro(valor),
+            errorClave = ValidadorUsuario.claveNueva(valor),
             // si ya escribió la confirmación, se vuelve a comparar
             errorConfirmar = if (it.confirmarClave.isNotEmpty())
-                validarConfirmacion(valor, it.confirmarClave) else it.errorConfirmar
+                ValidadorUsuario.confirmacion(valor, it.confirmarClave) else it.errorConfirmar
         )
     }
 
     fun onRegistroConfirmarChange(valor: String) = _registro.update {
-        it.copy(confirmarClave = valor, errorConfirmar = validarConfirmacion(it.clave, valor))
+        it.copy(confirmarClave = valor, errorConfirmar = ValidadorUsuario.confirmacion(it.clave, valor))
     }
 
     fun registrar() {
@@ -149,9 +164,9 @@ class AuthViewModel(
 
         val validado = actual.copy(
             errorNombre = validarNombre(actual.nombre),
-            errorCorreo = validarCorreo(actual.correo),
-            errorClave = validarClaveRegistro(actual.clave),
-            errorConfirmar = validarConfirmacion(actual.clave, actual.confirmarClave)
+            errorCorreo = ValidadorUsuario.correo(actual.correo),
+            errorClave = ValidadorUsuario.claveNueva(actual.clave),
+            errorConfirmar = ValidadorUsuario.confirmacion(actual.clave, actual.confirmarClave)
         )
         _registro.value = validado
         if (validado.tieneErrores) {
@@ -194,6 +209,57 @@ class AuthViewModel(
         }
     }
 
+    // ======================= PERFIL =======================
+
+    /** Llena el formulario con los datos de quien inició sesión. */
+    fun iniciarPerfil() {
+        val usuario = _usuarioActual.value ?: return
+        _perfil.value = PerfilFormState(nombre = usuario.nombre, correo = usuario.correo)
+    }
+
+    fun onPerfilNombreChange(valor: String) = _perfil.update {
+        it.copy(nombre = valor, errorNombre = validarNombre(valor))
+    }
+
+    fun onPerfilCorreoChange(valor: String) = _perfil.update {
+        it.copy(correo = valor, errorCorreo = ValidadorUsuario.correo(valor))
+    }
+
+    fun guardarPerfil() {
+        val usuario = _usuarioActual.value ?: return
+        val actual = _perfil.value
+        if (actual.cargando) return
+
+        val validado = actual.copy(
+            errorNombre = validarNombre(actual.nombre),
+            errorCorreo = ValidadorUsuario.correo(actual.correo)
+        )
+        _perfil.value = validado
+        if (validado.tieneErrores) {
+            _eventos.trySend(EventoFormulario.Invalido)
+            return
+        }
+
+        _perfil.update { it.copy(cargando = true) }
+        viewModelScope.launch {
+            try {
+                _usuarioActual.value = repository.actualizarPerfil(
+                    usuario = usuario,
+                    nombre = actual.nombre.trim(),
+                    correo = actual.correo.trim().lowercase()
+                )
+                iniciarPerfil()
+                _eventos.send(EventoFormulario.Guardado)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // ej: "Este correo ya está registrado"
+                _perfil.update { it.copy(cargando = false) }
+                _eventos.send(EventoFormulario.Error(e.message ?: "No se pudo guardar el perfil. Intenta de nuevo."))
+            }
+        }
+    }
+
     // ======================= SESIÓN Y LIMPIEZA =======================
 
     fun cerrarSesion() {
@@ -208,6 +274,7 @@ class AuthViewModel(
 
     // ======================= VALIDACIONES =======================
     // Funciones puras (no tocan la pantalla ni la base): devuelven el mensaje de error o null.
+    // Correo, clave y confirmación están en ValidadorUsuario porque también los usa RecuperarClaveViewModel.
 
     private fun validarNombre(valor: String): String? {
         val nombre = valor.trim()
@@ -221,37 +288,9 @@ class AuthViewModel(
         }
     }
 
-    private fun validarCorreo(valor: String): String? {
-        val correo = valor.trim()
-        return when {
-            correo.isEmpty() -> "Ingresa tu correo"
-            !REGEX_CORREO.matches(correo) -> "Escribe un correo válido (ej: nombre@correo.cl)"
-            else -> null
-        }
-    }
-
     /** En el login solo se exige que no esté vacía; las reglas de formato son del registro. */
     private fun validarClaveLogin(valor: String): String? =
         if (valor.isEmpty()) "Ingresa tu clave" else null
-
-    private fun validarClaveRegistro(valor: String): String? = when {
-        valor.isEmpty() -> "Crea una clave"
-        valor.length < 6 -> "La clave debe tener al menos 6 caracteres"
-        valor.length > 30 -> "La clave es demasiado larga"
-        !valor.any { it.isLetter() } || !valor.any { it.isDigit() } ->
-            "La clave debe combinar letras y números"
-        else -> null
-    }
-
-    private fun validarConfirmacion(clave: String, confirmar: String): String? = when {
-        confirmar.isEmpty() -> "Repite la clave"
-        clave != confirmar -> "Las claves no coinciden"
-        else -> null
-    }
-
-    private companion object {
-        val REGEX_CORREO = Regex("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")
-    }
 }
 
 class AuthViewModelFactory(

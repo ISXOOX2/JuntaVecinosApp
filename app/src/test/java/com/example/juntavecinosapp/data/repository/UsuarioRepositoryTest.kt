@@ -1,5 +1,9 @@
 package com.example.juntavecinosapp.data.repository
 
+import io.mockk.just
+import io.mockk.Runs
+import com.example.juntavecinosapp.data.model.RestablecerRequest
+import com.example.juntavecinosapp.data.model.ActualizarUsuarioRequest
 import com.example.juntavecinosapp.data.local.UsuarioDao
 import com.example.juntavecinosapp.data.model.UsuarioDto
 import com.example.juntavecinosapp.data.remote.AdminApiService
@@ -128,6 +132,67 @@ class UsuarioRepositoryTest : StringSpec({
         runTest {
             repo.buscarPorCorreo("directiva@junta.cl") shouldBe local
             repo.buscarPorId(2) shouldBe local
+        }
+    }
+
+    // ---------- RECUPERAR CLAVE ----------
+
+    "restablecerClave cambia la clave en el servidor y en Room" {
+        coEvery { api.restablecerClave(any()) } just Runs
+        coEvery { dao.actualizarClave(any(), any()) } just Runs
+
+        runTest {
+            repo.restablecerClave("ana@junta.cl", "123456", "nueva123")
+            coVerify { api.restablecerClave(RestablecerRequest("ana@junta.cl", "123456", "nueva123")) }
+            coVerify { dao.actualizarClave("ana@junta.cl", "nueva123") }
+        }
+    }
+
+    "si el código es incorrecto la clave de Room no cambia" {
+        coEvery { api.restablecerClave(any()) } throws errorHttp(400, "El código no es válido o ya venció")
+
+        runTest {
+            val error = shouldThrow<Exception> { repo.restablecerClave("ana@junta.cl", "000000", "nueva123") }
+            error.message shouldBe "El código no es válido o ya venció"
+            coVerify(exactly = 0) { dao.actualizarClave(any(), any()) }
+        }
+    }
+
+    "solicitarCodigo sin red avisa que no hay conexión" {
+        coEvery { api.solicitarCodigo(any()) } throws IOException("sin red")
+
+        runTest {
+            val error = shouldThrow<Exception> { repo.solicitarCodigo("ana@junta.cl") }
+            error.message shouldBe "No hay conexión con el servidor. Intenta de nuevo."
+        }
+    }
+
+    // ---------- GESTIÓN DE USUARIOS ----------
+
+    "listarUsuarios, cambiarRol y cambiarActivo usan ms-admin" {
+        val dto = UsuarioDto(id = 7, nombre = "Ana", email = "ana@junta.cl", rol = "VECINO", activo = true)
+        coEvery { api.listarUsuarios() } returns listOf(dto)
+        coEvery { api.actualizarUsuario(7, ActualizarUsuarioRequest(rol = "DIRECTIVA")) } returns dto.copy(rol = "DIRECTIVA")
+        coEvery { api.actualizarUsuario(7, ActualizarUsuarioRequest(activo = false)) } returns dto.copy(activo = false)
+
+        runTest {
+            repo.listarUsuarios() shouldBe listOf(dto)
+            repo.cambiarRol(7, "DIRECTIVA").rol shouldBe "DIRECTIVA"
+            repo.cambiarActivo(7, false).activo shouldBe false
+        }
+    }
+
+    "actualizarPerfil guarda en ms-admin y en Room sin perder la clave" {
+        val usuario = Usuario(id = 7, nombre = "Ana", correo = "ana@junta.cl", clave = "clave123")
+        coEvery {
+            api.actualizarUsuario(7, ActualizarUsuarioRequest(nombre = "Ana Pérez", email = "ana.perez@junta.cl"))
+        } returns UsuarioDto(id = 7, nombre = "Ana Pérez", email = "ana.perez@junta.cl", rol = "VECINO", activo = true)
+        coEvery { dao.insertar(any()) } returns 7L
+
+        runTest {
+            val actualizado = repo.actualizarPerfil(usuario, "Ana Pérez", "ana.perez@junta.cl")
+            actualizado shouldBe usuario.copy(nombre = "Ana Pérez", correo = "ana.perez@junta.cl")
+            coVerify { dao.insertar(actualizado) }
         }
     }
 })

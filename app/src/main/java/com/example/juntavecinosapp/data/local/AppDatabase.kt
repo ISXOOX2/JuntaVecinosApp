@@ -54,7 +54,8 @@ abstract class AppDatabase : RoomDatabase() {
         private val USUARIOS_DE_PRUEBA = listOf(
             Triple("Vecino Prueba", "vecino@junta.cl", "vecino123" to "VECINO"),
             Triple("Directiva Prueba", "directiva@junta.cl", "directiva123" to "DIRECTIVA"),
-            Triple("Tesorería Prueba", "tesoreria@junta.cl", "tesoreria123" to "TESORERIA")
+            Triple("Tesorería Prueba", "tesoreria@junta.cl", "tesoreria123" to "TESORERIA"),
+            Triple("Admin Prueba", "admin@junta.cl", "admin123" to "ADMIN")
         )
 
         private fun sembrarUsuariosDePrueba(db: SupportSQLiteDatabase) {

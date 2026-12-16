@@ -1,5 +1,7 @@
 package com.example.juntavecinosapp.ui.screens
 
+import androidx.compose.material3.TextButton
+import com.example.juntavecinosapp.ui.components.LogoJunta
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -24,12 +26,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Email
-import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -72,6 +72,7 @@ import com.example.juntavecinosapp.viewmodel.RegistroFormState
 @Composable
 fun LoginScreen(
     viewModel: AuthViewModel,
+    onRecuperarClave: () -> Unit,
     onAccesoExitoso: () -> Unit
 ) {
     val context = LocalContext.current
@@ -123,6 +124,7 @@ fun LoginScreen(
                         login = login,
                         registro = registro,
                         viewModel = viewModel,
+                        onRecuperarClave = onRecuperarClave,
                         modifier = Modifier
                             .widthIn(max = 480.dp)
                             .verticalScroll(rememberScrollState())
@@ -150,6 +152,7 @@ fun LoginScreen(
                     login = login,
                     registro = registro,
                     viewModel = viewModel,
+                    onRecuperarClave = onRecuperarClave,
                     modifier = Modifier.widthIn(max = 480.dp)
                 )
             }
@@ -164,12 +167,8 @@ private fun EncabezadoApp(colorTexto: Color) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        Icon(
-            imageVector = Icons.Filled.Home,
-            contentDescription = null,
-            tint = colorTexto,
-            modifier = Modifier.size(64.dp)
-        )
+        LogoJunta(tamano = 96.dp)
+        Spacer(Modifier.height(8.dp))
         Text(
             text = "Junta de Vecinos",
             style = MaterialTheme.typography.headlineMedium,
@@ -199,6 +198,7 @@ private fun PanelAcceso(
     login: LoginFormState,
     registro: RegistroFormState,
     viewModel: AuthViewModel,
+    onRecuperarClave: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -232,14 +232,18 @@ private fun PanelAcceso(
             if (esRegistro) {
                 FormularioRegistro(registro, viewModel)
             } else {
-                FormularioLogin(login, viewModel)
+                FormularioLogin(login, viewModel, onRecuperarClave)
             }
         }
     }
 }
 
 @Composable
-private fun FormularioLogin(estado: LoginFormState, viewModel: AuthViewModel) {
+private fun FormularioLogin(
+    estado: LoginFormState,
+    viewModel: AuthViewModel,
+    onRecuperarClave: () -> Unit
+) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         CampoValidado(
             valor = estado.correo,
@@ -272,6 +276,11 @@ private fun FormularioLogin(estado: LoginFormState, viewModel: AuthViewModel) {
             cargando = estado.cargando,
             onClick = viewModel::iniciarSesion
         )
+        TextButton(
+            onClick = onRecuperarClave,
+            enabled = !estado.cargando,
+            modifier = Modifier.fillMaxWidth()
+        ) { Text("¿Olvidaste tu clave?") }
     }
 }
 

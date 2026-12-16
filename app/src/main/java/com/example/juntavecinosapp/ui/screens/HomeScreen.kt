@@ -1,6 +1,11 @@
 package com.example.juntavecinosapp.ui.screens
 
 
+import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.filled.ManageAccounts
+import com.example.juntavecinosapp.ui.components.BarraSuperior
+import com.example.juntavecinosapp.model.Rol
+import com.example.juntavecinosapp.model.Permiso
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
@@ -30,14 +35,11 @@ import androidx.compose.material.icons.filled.Paid
 import androidx.compose.material.icons.filled.PieChart
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -50,52 +52,31 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.example.juntavecinosapp.model.RolUsuario
 import com.example.juntavecinosapp.ui.Rutas
 import com.example.juntavecinosapp.ui.utils.TipoPantalla
 import com.example.juntavecinosapp.ui.utils.tipoPantallaActual
 import com.example.juntavecinosapp.viewmodel.AuthViewModel
 
-// Una opción del menú principal: texto, ícono y la ruta a la que lleva.
+// Una opción del menú principal y el permiso que se necesita para verla.
 private data class OpcionMenu(
     val titulo: String,
     val descripcion: String,
     val icono: ImageVector,
-    val ruta: String
+    val ruta: String,
+    val permiso: Permiso
 )
 
-// Qué opciones ve cada rol. Así el menú se arma solo según quién entró.
-private fun opcionesPara(rol: String): List<OpcionMenu> {
-    val arriendos = listOf(
-        OpcionMenu("Solicitar arriendo", "Reserva una dependencia", Icons.Filled.EventAvailable, Rutas.SOLICITAR_ARRIENDO),
-        OpcionMenu("Disponibilidad", "Mira los arriendos y horarios", Icons.Filled.CalendarMonth, Rutas.DISPONIBILIDAD)
-    )
-    val transparencia = listOf(
-        OpcionMenu("Transparencia", "Saldo y uso de los fondos", Icons.Filled.PieChart, Rutas.TRANSPARENCIA)
-    )
-    val tesoreria = listOf(
-        OpcionMenu("Registrar pago", "Ingresa un pago recibido", Icons.Filled.AddCard, Rutas.REGISTRAR_PAGO),
-        OpcionMenu("Registrar gasto", "Ingresa un gasto con comprobante", Icons.Filled.Paid, Rutas.REGISTRAR_GASTO),
-        OpcionMenu("Historial", "Todos los movimientos", Icons.AutoMirrored.Filled.ReceiptLong, Rutas.HISTORIAL),
-        OpcionMenu("Reporte", "Resumen por período", Icons.Filled.BarChart, Rutas.REPORTE)
-    )
-    return when (rol) {
-        RolUsuario.VECINO -> arriendos + transparencia
-        RolUsuario.DIRECTIVA -> arriendos + transparencia +
-                OpcionMenu("Historial", "Todos los movimientos", Icons.AutoMirrored.Filled.ReceiptLong, Rutas.HISTORIAL) +
-                OpcionMenu("Reporte", "Resumen por período", Icons.Filled.BarChart, Rutas.REPORTE)
-        RolUsuario.TESORERIA -> tesoreria + transparencia + arriendos.last()
-        else -> arriendos + transparencia
-    }
-}
+private val opcionesMenu = listOf(
+    OpcionMenu("Usuarios", "Cambia roles y activa cuentas", Icons.Filled.ManageAccounts, Rutas.USUARIOS, Permiso.GESTIONAR_USUARIOS),
+    OpcionMenu("Registrar pago", "Ingresa un pago recibido", Icons.Filled.AddCard, Rutas.REGISTRAR_PAGO, Permiso.REGISTRAR_MOVIMIENTOS),
+    OpcionMenu("Registrar gasto", "Ingresa un gasto con comprobante", Icons.Filled.Paid, Rutas.REGISTRAR_GASTO, Permiso.REGISTRAR_MOVIMIENTOS),
+    OpcionMenu("Solicitar arriendo", "Reserva una dependencia", Icons.Filled.EventAvailable, Rutas.SOLICITAR_ARRIENDO, Permiso.SOLICITAR_ARRIENDO),
+    OpcionMenu("Disponibilidad", "Mira los arriendos y horarios", Icons.Filled.CalendarMonth, Rutas.DISPONIBILIDAD, Permiso.VER_DISPONIBILIDAD),
+    OpcionMenu("Transparencia", "Saldo y uso de los fondos", Icons.Filled.PieChart, Rutas.TRANSPARENCIA, Permiso.VER_TRANSPARENCIA),
+    OpcionMenu("Historial", "Todos los movimientos", Icons.AutoMirrored.Filled.ReceiptLong, Rutas.HISTORIAL, Permiso.VER_HISTORIAL),
+    OpcionMenu("Reporte", "Resumen por período", Icons.Filled.BarChart, Rutas.REPORTE, Permiso.VER_REPORTE)
+)
 
-private fun nombreDeRol(rol: String): String = when (rol) {
-    RolUsuario.DIRECTIVA -> "Directiva"
-    RolUsuario.TESORERIA -> "Tesorería"
-    else -> "Vecino"
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     viewModel: AuthViewModel,
@@ -111,7 +92,9 @@ fun HomeScreen(
     }
 
     val actual = usuario ?: return
-    val opciones = remember(actual.rol) { opcionesPara(actual.rol) }
+    val rol = Rol.desde(actual.rol)
+    // El menú se arma solo, con los permisos del rol de quien entró.
+    val opciones = remember(rol) { opcionesMenu.filter { rol.puede(it.permiso) } }
 
     // Cuántas columnas caben según el tamaño de pantalla (diseño adaptable).
     val columnas = when (tipoPantalla) {
@@ -122,14 +105,12 @@ fun HomeScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Junta de Vecinos Zaror") },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    titleContentColor = MaterialTheme.colorScheme.onPrimary,
-                    actionIconContentColor = MaterialTheme.colorScheme.onPrimary
-                ),
-                actions = {
+            BarraSuperior(
+                titulo = "Junta de Vecinos Zaror",
+                acciones = {
+                    IconButton(onClick = { onNavegar(Rutas.PERFIL) }) {
+                        Icon(Icons.Filled.AccountCircle, contentDescription = "Mi perfil")
+                    }
                     IconButton(onClick = { viewModel.cerrarSesion() }) {
                         Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = "Cerrar sesión")
                     }
@@ -148,7 +129,7 @@ fun HomeScreen(
         ) {
             // El saludo ocupa todo el ancho de la grilla.
             item(span = { GridItemSpan(maxLineSpan) }) {
-                Saludo(nombre = actual.nombre, rol = nombreDeRol(actual.rol))
+                Saludo(nombre = actual.nombre, rol = rol.nombre)
             }
             items(opciones, key = { it.ruta }) { opcion ->
                 TarjetaOpcion(opcion = opcion, onClick = { onNavegar(opcion.ruta) })
