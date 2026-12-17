@@ -213,7 +213,7 @@ Los permisos de cada rol están en `model/Rol.kt`: cada rol hereda de la clase `
 
 - APK: `app/release/app-release.apk`
 - Llave: `juntavecinos.jks` (en la raíz del proyecto), alias `juntavecinos`
-- La configuración de firma está en `app/build.gradle.kts` (`signingConfigs` → `release`).
+  - La configuración de firma está en `app/build.gradle.kts` (`signingConfigs` → `release`).
 
 Para generarlo de nuevo: **Build → Generate Signed App Bundle or APK → APK**, elegir `juntavecinos.jks` y la variante **release**.
 
